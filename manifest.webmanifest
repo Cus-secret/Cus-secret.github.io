@@ -1,0 +1,35 @@
+{
+ "name": "Comme un secret",
+ "short_name": "Comme un secret",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#17352A",
+ "theme_color": "#17352A",
+ "icons": [
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
