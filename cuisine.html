@@ -1,0 +1,34 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cuisine C U S</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:20px 16px;background:#F6F4EF;color:#1D211E;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-family:Georgia,serif}button,input{font:inherit;padding:13px;border-radius:8px;width:100%}input{border:1px solid #bbb;background:#fff}
+button{border:0;background:#17352A;color:#fff;font-weight:700}button.alt{background:#B4471C}.l{display:flex;align-items:center;gap:8px}.l span{flex:1}.l input{width:70px}.l button{width:56px}[hidden]{display:none!important}</style></head><body>
+<h1>Cuisine</h1><p id="msg" role="status"></p>
+<form id="login"><input id="mail" type="email" placeholder="E-mail cuisine" required><br><br><input id="mdp" type="password" placeholder="Mot de passe" required><br><br><button>Entrer</button></form>
+<div id="app" hidden style="flex-direction:column;gap:12px;display:flex">
+<p id="now"></p>
+<button id="ouvrir">Rouvrir la cuisine</button><button id="chrono">Chrono 10 min</button><button class="alt" id="fin">Fin du secret</button><button class="alt" id="ferme">Fermeture exceptionnelle</button>
+<input id="texte" maxlength="120" placeholder="Message pour les clients"><button id="dire">Afficher ce message</button>
+<h2>Lasagnes à réserver</h2><p>Parts ouvertes à la réservation pour mercredi prochain, puis « −1 » à chaque réservation reçue. Les parts libres du jour J se saisissent le mercredi dans « Barquettes du jour ».</p><div class="l"><input id="resa" type="number" min="0" aria-label="Parts à réserver" style="flex:1"><button type="button" id="moins">−1</button></div><h2>Barquettes du jour</h2><p>Saisis le nombre, puis « −1 » à chaque commande reçue.</p><div id="stock"></div></div>
+<script>
+const BASE="https://cus-secret-default-rtdb.europe-west1.firebasedatabase.app"; // adresse Firebase (la même que dans index.html)
+const CLE="AIzaSyBfyC65E0LPf4e7mXEdH4-sh4PHUklVP9M";  // clé API Web Firebase
+const P={las:"Lasagnes",bur:"Burger steak",pan:"Burger poulet",sau:"Pâtes saumon",epi:"Saumon épinards",bol:"Pâtes bolo"};
+const $=i=>document.getElementById(i),auj=()=>new Date().toDateString();
+let jeton="",acces=null,C={};
+const dire=t=>$("msg").textContent=t;
+async function connexion(){const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+CLE,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...acces,returnSecureToken:true})});if(!r.ok)throw 0;jeton=(await r.json()).idToken}
+async function lire(){const r=await fetch(BASE+"/cuisine.json",{cache:"no-store"});if(!r.ok)throw 0;C=await r.json()||{};const garde=C.resa;if(C.jour!==auj()){C={etat:C.etat==="ferme"?"ferme":"auto",message:C.message||"",jour:auj(),chrono:0,stock:{}}}C.stock=C.stock||{};if(garde)C.resa=garde;montrer()}
+async function ecrire(f){try{await lire();f(C);let r=await fetch(BASE+"/cuisine.json?auth="+jeton,{method:"PUT",body:JSON.stringify(C)});if(r.status===401){await connexion();r=await fetch(BASE+"/cuisine.json?auth="+jeton,{method:"PUT",body:JSON.stringify(C)})}if(!r.ok)throw 0;montrer();dire("Envoyé aux clients ✓")}catch(e){dire("Échec : rien n'a changé. Vérifie le réseau et tes accès.")}}
+const merc=()=>{const d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7||7));return d.toDateString()};
+function montrer(){$("resa").value=C.resa&&C.resa.pour===merc()?C.resa.n:"";$("now").textContent="État : "+({ferme:"fermeture exceptionnelle",fin:"fin du secret",ouvert:"ouverte"}[C.etat]||"normal")+(C.chrono>Date.now()?" · chrono en cours":"");
+$("stock").replaceChildren(...Object.entries(P).map(([k,n])=>{const d=document.createElement("p");d.className="l";const s=document.createElement("span");s.textContent=n;const i=document.createElement("input");i.type="number";i.min=0;i.value=C.stock[k]??"";i.setAttribute("aria-label",n);
+i.onchange=()=>ecrire(c=>{if(i.value==="")delete c.stock[k];else c.stock[k]=Math.max(0,Math.floor(+i.value))});const b=document.createElement("button");b.type="button";b.textContent="−1";b.onclick=()=>ecrire(c=>{if(c.stock[k]>0)c.stock[k]--});d.append(s,i,b);return d}))}
+$("login").onsubmit=async e=>{e.preventDefault();if(!BASE||!CLE){dire("La base n'est pas encore branchée.");return}acces={email:$("mail").value,password:$("mdp").value};try{await connexion();await lire();$("login").hidden=true;$("app").hidden=false;dire("")}catch(x){dire("Connexion impossible.")}};
+$("resa").onchange=()=>ecrire(c=>{if($("resa").value==="")delete c.resa;else c.resa={pour:merc(),n:Math.max(0,Math.floor(+$("resa").value))}});
+$("moins").onclick=()=>ecrire(c=>{if(c.resa&&c.resa.pour===merc()&&c.resa.n>0)c.resa.n--});
+$("ouvrir").onclick=()=>ecrire(c=>{c.etat="ouvert";c.chrono=0});
+$("chrono").onclick=()=>ecrire(c=>{c.etat="auto";c.chrono=Date.now()+600000});
+$("fin").onclick=()=>ecrire(c=>{c.etat="fin";c.chrono=0});
+$("ferme").onclick=()=>ecrire(c=>{c.etat="ferme"});
+$("dire").onclick=()=>ecrire(c=>{c.message=$("texte").value.trim()});
+</script></body></html>
